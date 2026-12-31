@@ -3,7 +3,11 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
-from .serializers import RegisterSerializer, UserProfileSerializer
+from .serializers import (
+    RegisterSerializer,
+    RoleTokenObtainPairSerializer,
+    UserProfileSerializer,
+)
 
 
 class RegisterView(generics.CreateAPIView):
@@ -12,6 +16,7 @@ class RegisterView(generics.CreateAPIView):
 
 
 class LoginView(TokenObtainPairView):
+    serializer_class = RoleTokenObtainPairSerializer
     permission_classes = (permissions.AllowAny,)
 
 
