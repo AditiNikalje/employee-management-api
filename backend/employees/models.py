@@ -1,0 +1,37 @@
+from django.conf import settings
+from django.db import models
+
+
+class EmployeeProfile(models.Model):
+    class EmploymentStatus(models.TextChoices):
+        ACTIVE = "ACTIVE", "Active"
+        ON_LEAVE = "ON_LEAVE", "On leave"
+        INACTIVE = "INACTIVE", "Inactive"
+
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="employee_profile",
+    )
+    employee_code = models.CharField(max_length=24, unique=True)
+    department = models.ForeignKey(
+        "departments.Department",
+        on_delete=models.PROTECT,
+        related_name="employees",
+    )
+    job_title = models.CharField(max_length=120)
+    phone = models.CharField(max_length=20, blank=True)
+    date_joined = models.DateField()
+    employment_status = models.CharField(
+        max_length=12,
+        choices=EmploymentStatus.choices,
+        default=EmploymentStatus.ACTIVE,
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ("employee_code",)
+
+    def __str__(self):
+        return f"{self.employee_code} - {self.user.get_full_name() or self.user.username}"
