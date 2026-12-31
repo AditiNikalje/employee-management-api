@@ -49,11 +49,14 @@ class EmployeeProfileSerializer(serializers.ModelSerializer):
                 raise serializers.ValidationError({"department": "You cannot manage this department."})
         return attrs
 
+    def validate_employee_code(self, value):
+        return value.strip().upper()
+
     def create(self, validated_data):
-        first_name = validated_data.pop("first_name", "")
-        last_name = validated_data.pop("last_name", "")
-        email = validated_data.pop("email_address", "")
         user = validated_data["user"]
+        first_name = validated_data.pop("first_name", user.first_name)
+        last_name = validated_data.pop("last_name", user.last_name)
+        email = validated_data.pop("email_address", user.email)
         user.first_name = first_name
         user.last_name = last_name
         if email:
