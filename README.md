@@ -7,7 +7,7 @@ A portfolio-grade REST API built with Django REST Framework. It demonstrates JWT
 ### Authentication and accounts
 - User registration with Django password validation.
 - Public registration always creates an Employee account; clients cannot self-assign Admin or Manager.
-- JWT access and refresh tokens, refresh rotation, and token verification.
+- JWT access and refresh tokens, refresh rotation with blacklist, logout, and token verification.
 - Role and username claims included in JWTs.
 - Authenticated current-user profile endpoint.
 - Django Admin support for trusted account and role administration.
@@ -50,6 +50,7 @@ Managers are restricted at the queryset and object-permission layers to departme
 | POST | /api/auth/token/ | Public | Obtain JWT access and refresh tokens |
 | POST | /api/auth/token/refresh/ | Public | Refresh access token |
 | POST | /api/auth/token/verify/ | Public | Verify a token |
+| POST | /api/auth/logout/ | Authenticated | Blacklist the supplied refresh token |
 | GET | /api/auth/me/ | Authenticated | Get current account |
 | PATCH | /api/auth/me/ | Authenticated | Update first and last name |
 
@@ -188,7 +189,7 @@ GitHub Actions runs migration consistency checks, Django system checks, migratio
 - Public registration cannot assign privileged roles.
 - Profile self-service cannot change role, username, or email.
 - Manager querysets are scoped to their own department.
-- Access tokens are short-lived; refresh tokens are configured to rotate.
+- Access tokens are short-lived; refresh tokens rotate and are blacklisted on logout or after rotation.
 - Use HTTPS, a production secret key, secure database credentials, and an appropriately configured host allowlist in production.
 
 This is an independent portfolio project and contains no employer-owned code or data. It is not deployed; local and CI test results should be checked before describing it as production-ready.
