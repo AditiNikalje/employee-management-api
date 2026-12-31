@@ -2,6 +2,7 @@ from rest_framework import permissions, viewsets
 from rest_framework.exceptions import PermissionDenied
 
 from backend.accounts.models import User
+from backend.accounts.permissions import IsManagerOrAdmin
 from .models import EmployeeProfile
 from .permissions import EmployeeManagementPermission
 from .serializers import EmployeeProfileSerializer
@@ -11,6 +12,11 @@ class EmployeeProfileViewSet(viewsets.ModelViewSet):
     serializer_class = EmployeeProfileSerializer
     permission_classes = (permissions.IsAuthenticated, EmployeeManagementPermission)
     queryset = EmployeeProfile.objects.select_related("user", "department", "department__manager")
+
+    def get_permissions(self):
+        if self.action == "create":
+            return [permissions.IsAuthenticated(), IsManagerOrAdmin()]
+        return super().get_permissions()
 
     def get_queryset(self):
         user = self.request.user
