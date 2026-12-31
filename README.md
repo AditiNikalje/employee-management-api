@@ -62,7 +62,7 @@ Managers are restricted at the queryset and object-permission layers to departme
 | POST | /api/departments/ | Admin |
 | GET | /api/departments/{id}/ | Admin / Manager (own department only) |
 | PUT/PATCH | /api/departments/{id}/ | Admin |
-| DELETE | /api/departments/{id}/ | Admin |
+| DELETE | /api/departments/{id}/ | Admin (409 if employees are assigned) |
 
 ### Employees
 
