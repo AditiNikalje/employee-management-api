@@ -14,11 +14,21 @@ class EmployeeProfileViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
         user = self.request.user
-        if user.role == User.Role.ADMIN:
-            return self.queryset
+        queryset = self.queryset
         if user.role == User.Role.MANAGER:
-            return self.queryset.filter(department__manager=user)
-        return self.queryset.filter(user=user)
+            queryset = queryset.filter(department__manager=user)
+        elif user.role == User.Role.EMPLOYEE:
+            queryset = queryset.filter(user=user)
+        else:
+            queryset = queryset.all()
+
+        department_id = self.request.query_params.get("department")
+        status = self.request.query_params.get("status")
+        if department_id:
+            queryset = queryset.filter(department_id=department_id)
+        if status:
+            queryset = queryset.filter(employment_status=status.upper())
+        return queryset
 
     def perform_create(self, serializer):
         user = self.request.user
