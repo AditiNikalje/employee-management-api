@@ -182,3 +182,24 @@ def test_manager_cannot_assign_employee_to_other_department(users_and_department
         format="json",
     )
     assert response.status_code == 400
+
+
+@pytest.mark.django_db
+def test_department_with_employees_cannot_be_deleted(users_and_department):
+    client = APIClient()
+    client.force_authenticate(users_and_department["admin"])
+    response = client.delete(
+        f"/api/departments/{users_and_department['department'].id}/"
+    )
+    assert response.status_code == 409
+    assert Department.objects.filter(pk=users_and_department["department"].id).exists()
+
+
+@pytest.mark.django_db
+def test_admin_can_delete_empty_department(users_and_department):
+    client = APIClient()
+    client.force_authenticate(users_and_department["admin"])
+    department = users_and_department["other_department"]
+    response = client.delete(f"/api/departments/{department.id}/")
+    assert response.status_code == 204
+    assert not Department.objects.filter(pk=department.id).exists()
