@@ -1,5 +1,6 @@
 from django.contrib.auth.password_validation import validate_password
 from rest_framework import serializers
+from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 
 from .models import User
 
@@ -14,7 +15,7 @@ class RegisterSerializer(serializers.ModelSerializer):
 
     def validate_email(self, value):
         normalized_email = value.strip().lower()
-        if User.objects.filter(email__iexact=normalized_email).exists():
+        if normalized_email and User.objects.filter(email__iexact=normalized_email).exists():
             raise serializers.ValidationError("An account with this email already exists.")
         return normalized_email
 
@@ -32,3 +33,12 @@ class UserProfileSerializer(serializers.ModelSerializer):
         model = User
         fields = ("id", "username", "email", "first_name", "last_name", "role")
         read_only_fields = ("id", "username", "email", "role")
+
+
+class RoleTokenObtainPairSerializer(TokenObtainPairSerializer):
+    @classmethod
+    def get_token(cls, user):
+        token = super().get_token(user)
+        token["role"] = user.role
+        token["username"] = user.username
+        return token
