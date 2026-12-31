@@ -203,3 +203,25 @@ def test_admin_can_delete_empty_department(users_and_department):
     response = client.delete(f"/api/departments/{department.id}/")
     assert response.status_code == 204
     assert not Department.objects.filter(pk=department.id).exists()
+
+
+@pytest.mark.django_db
+def test_manager_can_create_employee_in_managed_department(users_and_department):
+    new_user = User.objects.create_user(
+        username="managedhire", password="Employee-passphrase-2026!",
+    )
+    client = APIClient()
+    client.force_authenticate(users_and_department["manager"])
+    response = client.post(
+        "/api/employees/",
+        {
+            "user": new_user.id,
+            "employee_code": "emp-005",
+            "department": users_and_department["department"].id,
+            "job_title": "Developer",
+            "date_joined": "2026-12-15",
+        },
+        format="json",
+    )
+    assert response.status_code == 201
+    assert response.data["employee_code"] == "EMP-005"
