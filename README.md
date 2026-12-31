@@ -1,103 +1,194 @@
 # Employee Management API
 
-A Django REST Framework portfolio project demonstrating employee and department management, JWT authentication, and role-based access control.
+A portfolio-grade REST API built with Django REST Framework. It demonstrates JWT authentication, employee and department management, and role-based access control (RBAC).
 
-## Implemented
+## Features
 
-### Authentication
-- Public user registration with username, email, name, and password.
-- Password validation using Django's configured password validators.
-- New registrations are always assigned the Employee role; clients cannot self-assign Admin or Manager.
-- JWT login, refresh, and token verification endpoints using Simple JWT.
+### Authentication and accounts
+- User registration with Django password validation.
+- Public registration always creates an Employee account; clients cannot self-assign Admin or Manager.
+- JWT access and refresh tokens, refresh rotation, and token verification.
+- Role and username claims included in JWTs.
 - Authenticated current-user profile endpoint.
-- Users can update their own first and last names; username, email, and role are read-only through the profile API.
-- Starter role permission classes for Admin-only, Manager-or-Admin, and owner-or-Admin access.
+- Django Admin support for trusted account and role administration.
 
-### Roles
-- `ADMIN`
-- `MANAGER`
-- `EMPLOYEE`
+### Employee management
+- Create, read, update, and delete employee profiles.
+- Employee code, department, job title, phone, joining date, and employment status.
+- Employee list can be filtered by department and employment status.
+- Registration creates the user account; an Admin or eligible Manager creates the employee profile.
+
+### Department management
+- Create, read, update, and delete departments.
+- Unique department name and code.
+- Every department has a Manager account.
+- Department manager must have the Manager role.
+
+### Role-based access control
+
+| Action | Admin | Manager | Employee |
+|---|---|---|---|
+| View all departments | Yes | No | No |
+| View own managed department | Yes | Yes | No |
+| Create/update/delete departments | Yes | No | No |
+| View all employee profiles | Yes | No | No |
+| View employees in managed department | Yes | Yes | No |
+| View own employee profile | Yes | Yes | Yes |
+| Create employee profiles | Yes | Yes, in own department | No |
+| Update/delete employee profiles | Yes | Yes, in own department | No |
+| Register an account | Public | Public | Public |
+
+Managers are restricted at the queryset and object-permission layers to departments they manage. Employees can only see their own profile. Role changes are not exposed through self-service APIs.
 
 ## API endpoints
 
-| Method | Endpoint | Access | Purpose |
+### Authentication
+
+| Method | Endpoint | Access | Description |
 |---|---|---|---|
-| POST | `/api/auth/register/` | Public | Register an Employee account |
-| POST | `/api/auth/token/` | Public | Obtain access and refresh JWTs |
-| POST | `/api/auth/token/refresh/` | Public | Refresh an access token |
-| POST | `/api/auth/token/verify/` | Public | Verify a token |
-| GET | `/api/auth/me/` | Authenticated | View current user profile |
-| PATCH | `/api/auth/me/` | Authenticated | Update first and last name |
+| POST | /api/auth/register/ | Public | Register an Employee account |
+| POST | /api/auth/token/ | Public | Obtain JWT access and refresh tokens |
+| POST | /api/auth/token/refresh/ | Public | Refresh access token |
+| POST | /api/auth/token/verify/ | Public | Verify a token |
+| GET | /api/auth/me/ | Authenticated | Get current account |
+| PATCH | /api/auth/me/ | Authenticated | Update first and last name |
+
+### Departments
+
+| Method | Endpoint | Access |
+|---|---|---|
+| GET | /api/departments/ | Admin / Manager (own department only) |
+| POST | /api/departments/ | Admin |
+| GET | /api/departments/{id}/ | Admin / Manager (own department only) |
+| PUT/PATCH | /api/departments/{id}/ | Admin |
+| DELETE | /api/departments/{id}/ | Admin |
+
+### Employees
+
+| Method | Endpoint | Access |
+|---|---|---|
+| GET | /api/employees/ | Admin / Manager (own department) / Employee (own profile) |
+| POST | /api/employees/ | Admin / Manager (own department) |
+| GET | /api/employees/{id}/ | Based on role scope |
+| PUT/PATCH | /api/employees/{id}/ | Admin / Manager (own department) |
+| DELETE | /api/employees/{id}/ | Admin / Manager (own department) |
+
+Employee list filters:
+- GET /api/employees/?department=1
+- GET /api/employees/?status=ACTIVE
+
+List endpoints use page-number pagination (20 records per page).
+
+## Example requests
 
 ### Register
 
-```http
-POST /api/auth/register/
-Content-Type: application/json
+POST /api/auth/register/ with JSON body:
 
-{
-  "username": "jane",
-  "email": "jane@example.com",
-  "first_name": "Jane",
-  "last_name": "Doe",
-  "password": "A-Strong-Passphrase-2026!"
-}
-```
+    {
+      "username": "jane",
+      "email": "jane@example.com",
+      "first_name": "Jane",
+      "last_name": "Doe",
+      "password": "A-Strong-Passphrase-2026!"
+    }
 
 ### Login
 
-```http
-POST /api/auth/token/
-Content-Type: application/json
+POST /api/auth/token/ with username and password. Use the returned access token in the Authorization header:
 
-{
-  "username": "jane",
-  "password": "A-Strong-Passphrase-2026!"
-}
-```
+    Authorization: Bearer <access-token>
 
-Use the returned access token on protected requests:
+### Create a department (Admin)
 
-```http
-Authorization: Bearer <access-token>
-```
+POST /api/departments/:
 
-## Technology
+    {
+      "name": "Engineering",
+      "code": "ENG",
+      "description": "Product engineering team",
+      "manager": 2,
+      "is_active": true
+    }
 
-- Python
-- Django 5.2
-- Django REST Framework
-- Simple JWT
-- PostgreSQL / SQLite
-- Pytest
+The manager ID must belong to an account with the Manager role.
+
+### Create an employee profile (Admin or department Manager)
+
+POST /api/employees/:
+
+    {
+      "user": 3,
+      "employee_code": "EMP-001",
+      "department": 1,
+      "job_title": "Backend Developer",
+      "phone": "+91-9000000000",
+      "date_joined": "2026-01-15",
+      "employment_status": "ACTIVE"
+    }
+
+The user must already have registered and must have the Employee role. A Manager can assign the profile only to the Manager's own department.
+
+## Data model
+
+- User: Django custom user with application role (ADMIN, MANAGER, EMPLOYEE).
+- Department: unique name and code, managed by one Manager account.
+- EmployeeProfile: one-to-one relation to a User and foreign key to a Department.
 
 ## Local setup
 
-```bash
-python -m venv venv
-# Windows:
-venv\\Scripts\\activate
-# macOS/Linux:
-source venv/bin/activate
+Requirements: Python 3.11+.
 
-python -m pip install --upgrade pip
-pip install -r requirements.txt
-python manage.py makemigrations accounts
-python manage.py migrate
-python manage.py check
-pytest -v
-python manage.py runserver
-```
+    git clone https://github.com/AditiNikalje/employee-management-api.git
+    cd employee-management-api
 
-The default local database is SQLite. Set the `DATABASE_URL` environment variable to use PostgreSQL. Configure `SECRET_KEY`, `DEBUG`, and `ALLOWED_HOSTS` through environment variables outside local development.
+    python -m venv venv
+    # Windows:
+    venv\Scripts\activate
+    # macOS/Linux:
+    source venv/bin/activate
 
-## Security notes
+    python -m pip install --upgrade pip
+    pip install -r requirements.txt
 
-- Registration does not accept a role from the client.
-- Role changes should be performed by trusted administrators, not through the self-service profile endpoint.
-- Use HTTPS and a strong environment-provided secret key in production.
-- This project is an independent portfolio implementation and contains no employer-owned code or data.
+    python manage.py migrate
+    python manage.py check
+    pytest -v
+    python manage.py runserver
 
-## Project status
+API base URL: http://127.0.0.1:8000/
 
-Authentication foundation implemented. Employee and department management endpoints, expanded role enforcement, and further integration tests are next.
+### Create the first Admin
+
+    python manage.py createsuperuser
+
+The custom user manager assigns the Admin role to superusers. Use Django Admin at /admin/ to create Manager accounts, then create departments and assign their managers.
+
+### PostgreSQL
+
+SQLite is the default for local development. To use PostgreSQL, set DATABASE_URL in the environment, for example:
+
+    DATABASE_URL=postgresql://db_user:db_password@localhost:5432/employee_management
+
+Also set a strong SECRET_KEY, DEBUG=False, and an appropriate comma-separated ALLOWED_HOSTS value for non-local environments. The application reads environment variables directly; .env.example is a reference template, not an automatically loaded file.
+
+## Testing
+
+The test suite covers:
+- Registration, password validation, JWT login and refresh.
+- Authenticated profile access and prevention of self-role escalation.
+- Department visibility and Admin-only department writes.
+- Employee visibility by role and department.
+- Employee profile creation and cross-department access restrictions.
+
+GitHub Actions runs migration consistency checks, Django system checks, migrations, and pytest on pushes and pull requests to main.
+
+## Security and project scope
+
+- Public registration cannot assign privileged roles.
+- Profile self-service cannot change role, username, or email.
+- Manager querysets are scoped to their own department.
+- Access tokens are short-lived; refresh tokens are configured to rotate.
+- Use HTTPS, a production secret key, secure database credentials, and an appropriately configured host allowlist in production.
+
+This is an independent portfolio project and contains no employer-owned code or data. It is not deployed; local and CI test results should be checked before describing it as production-ready.
