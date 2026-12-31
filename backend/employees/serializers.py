@@ -1,0 +1,73 @@
+from rest_framework import serializers
+
+from backend.accounts.models import User
+from backend.departments.models import Department
+from .models import EmployeeProfile
+
+
+class EmployeeProfileSerializer(serializers.ModelSerializer):
+    username = serializers.CharField(source="user.username", read_only=True)
+    email = serializers.EmailField(source="user.email", read_only=True)
+    full_name = serializers.CharField(source="user.get_full_name", read_only=True)
+    first_name = serializers.CharField(write_only=True, required=False)
+    last_name = serializers.CharField(write_only=True, required=False)
+    email_address = serializers.EmailField(write_only=True, required=False)
+
+    class Meta:
+        model = EmployeeProfile
+        fields = (
+            "id", "user", "username", "email", "full_name",
+            "first_name", "last_name", "email_address",
+            "employee_code", "department", "job_title", "phone",
+            "date_joined", "employment_status", "created_at", "updated_at",
+        )
+        read_only_fields = ("id", "username", "email", "full_name", "created_at", "updated_at")
+
+    def validate_user(self, value):
+        if hasattr(value, "employee_profile"):
+            current = getattr(self.instance, "user_id", None)
+            if value.employee_profile.pk != getattr(self.instance, "pk", None):
+                raise serializers.ValidationError("This user already has an employee profile.")
+        if value.role == User.Role.ADMIN:
+            raise serializers.ValidationError("An Admin account cannot be assigned an employee profile.")
+        return value
+
+    def validate_department(self, value):
+        request = self.context.get("request")
+        if request and request.user.role == User.Role.MANAGER and value.manager_id != request.user.id:
+            raise serializers.ValidationError("Managers can assign employees only to their own department.")
+        return value
+
+    def validate(self, attrs):
+        request = self.context.get("request")
+        if request and request.user.role == User.Role.MANAGER:
+            department = attrs.get("department", getattr(self.instance, "department", None))
+            if department and department.manager_id != request.user.id:
+                raise serializers.ValidationError({"department": "You cannot manage this department."})
+        return attrs
+
+    def create(self, validated_data):
+        first_name = validated_data.pop("first_name", "")
+        last_name = validated_data.pop("last_name", "")
+        email = validated_data.pop("email_address", "")
+        user = validated_data["user"]
+        user.first_name = first_name
+        user.last_name = last_name
+        if email:
+            user.email = email
+        user.save(update_fields=("first_name", "last_name", "email"))
+        return super().create(validated_data)
+
+    def update(self, instance, validated_data):
+        first_name = validated_data.pop("first_name", None)
+        last_name = validated_data.pop("last_name", None)
+        email = validated_data.pop("email_address", None)
+        user = instance.user
+        changed = []
+        for field, value in (("first_name", first_name), ("last_name", last_name), ("email", email)):
+            if value is not None:
+                setattr(user, field, value)
+                changed.append(field)
+        if changed:
+            user.save(update_fields=changed)
+        return super().update(instance, validated_data)
