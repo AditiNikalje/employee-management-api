@@ -32,6 +32,14 @@
     {
       "key": "employee_profile_id",
       "value": ""
+    },
+    {
+      "key": "login_username",
+      "value": "admin"
+    },
+    {
+      "key": "login_password",
+      "value": "replace-with-admin-password"
     }
   ],
   "item": [
@@ -58,7 +66,19 @@
               }
             },
             "url": "{{base_url}}/api/auth/register/"
-          }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Registration successful', function () { pm.response.to.have.status(201); });",
+                  "pm.collectionVariables.set('employee_user_id', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Login and store JWTs",
@@ -86,7 +106,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"username\": \"jane.employee\",\n  \"password\": \"A-Strong-Passphrase-2026!\"\n}",
+              "raw": "{\n  \"username\": \"{{login_username}}\",\n  \"password\": \"{{login_password}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
