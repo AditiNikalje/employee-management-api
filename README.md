@@ -173,6 +173,10 @@ SQLite is the default for local development. To use PostgreSQL, set DATABASE_URL
 
 Also set a strong SECRET_KEY, DEBUG=False, and an appropriate comma-separated ALLOWED_HOSTS value for non-local environments. The application reads environment variables directly; .env.example is a reference template, not an automatically loaded file.
 
+## Postman collection
+
+Import docs/postman/employee-management-api.postman_collection.json into Postman. Set the collection variables for manager_user_id and employee_user_id after creating those accounts through Django Admin or registration. Run the Admin login before using department and employee write requests. The collection saves access and refresh tokens after login and refresh.
+
 ## Testing
 
 The test suite covers:
