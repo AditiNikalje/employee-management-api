@@ -22,6 +22,7 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "rest_framework",
+    "backend.accounts.apps.AccountsConfig",
 ]
 
 MIDDLEWARE = [
@@ -35,6 +36,7 @@ MIDDLEWARE = [
 ]
 
 ROOT_URLCONF = "backend.config.urls"
+AUTH_USER_MODEL = "accounts.User"
 
 TEMPLATES = [
     {
