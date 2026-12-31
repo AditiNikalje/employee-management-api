@@ -1,7 +1,6 @@
 from rest_framework import serializers
 
 from backend.accounts.models import User
-from backend.departments.models import Department
 from .models import EmployeeProfile
 
 
@@ -11,7 +10,7 @@ class EmployeeProfileSerializer(serializers.ModelSerializer):
     full_name = serializers.CharField(source="user.get_full_name", read_only=True)
     first_name = serializers.CharField(write_only=True, required=False)
     last_name = serializers.CharField(write_only=True, required=False)
-    email_address = serializers.EmailField(write_only=True, required=False)
+    email_address = serializers.EmailField(write_only=True, required=False, allow_blank=True)
 
     class Meta:
         model = EmployeeProfile
@@ -24,15 +23,19 @@ class EmployeeProfileSerializer(serializers.ModelSerializer):
         read_only_fields = ("id", "username", "email", "full_name", "created_at", "updated_at")
 
     def validate_user(self, value):
-        if hasattr(value, "employee_profile"):
-            current = getattr(self.instance, "user_id", None)
-            if value.employee_profile.pk != getattr(self.instance, "pk", None):
-                raise serializers.ValidationError("This user already has an employee profile.")
-        if value.role == User.Role.ADMIN:
-            raise serializers.ValidationError("An Admin account cannot be assigned an employee profile.")
+        if value.role != User.Role.EMPLOYEE:
+            raise serializers.ValidationError("Only Employee accounts can have an employee profile.")
+        if self.instance and value.pk != self.instance.user_id:
+            raise serializers.ValidationError("An employee profile cannot be reassigned to another user.")
+        if hasattr(value, "employee_profile") and (
+            not self.instance or value.employee_profile.pk != self.instance.pk
+        ):
+            raise serializers.ValidationError("This user already has an employee profile.")
         return value
 
     def validate_department(self, value):
+        if not value.is_active:
+            raise serializers.ValidationError("Employees cannot be assigned to an inactive department.")
         request = self.context.get("request")
         if request and request.user.role == User.Role.MANAGER and value.manager_id != request.user.id:
             raise serializers.ValidationError("Managers can assign employees only to their own department.")
