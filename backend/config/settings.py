@@ -6,7 +6,7 @@ from datetime import timedelta
 import dj_database_url
 
 BASE_DIR = Path(__file__).resolve().parents[2]
-SECRET_KEY = os.getenv("SECRET_KEY", "dev-only-change-this-secret-key")
+SECRET_KEY = os.getenv("SECRET_KEY", "dev-only-change-this-secret-key-use-a-longer-value-2026")
 DEBUG = os.getenv("DEBUG", "False").lower() == "true"
 ALLOWED_HOSTS = [
     host.strip()
