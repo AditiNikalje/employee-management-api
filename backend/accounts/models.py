@@ -5,8 +5,6 @@ from django.db import models
 class EmployeeUserManager(UserManager):
     """Ensure Django superusers also receive the application admin role."""
 
-    use_in_migrations = False
-
     def create_superuser(self, username, email=None, password=None, **extra_fields):
         extra_fields.setdefault("role", User.Role.ADMIN)
         return super().create_superuser(
