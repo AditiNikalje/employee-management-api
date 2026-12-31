@@ -126,3 +126,45 @@ def test_user_cannot_change_own_role_or_username():
     user.refresh_from_db()
     assert user.role == User.Role.EMPLOYEE
     assert user.username == "safeuser"
+
+
+@pytest.mark.django_db
+def test_logout_blacklists_the_refresh_token():
+    user = User.objects.create_user(
+        username="logoutuser",
+        password="A-Strong-Passphrase-2026!",
+    )
+    client = APIClient()
+    client.force_authenticate(user=user)
+    refresh_token = str(RefreshToken.for_user(user))
+
+    response = client.post(
+        "/api/auth/logout/",
+        {"refresh": refresh_token},
+        format="json",
+    )
+
+    assert response.status_code == 205
+    refresh_response = APIClient().post(
+        "/api/auth/token/refresh/",
+        {"refresh": refresh_token},
+        format="json",
+    )
+    assert refresh_response.status_code == 401
+
+
+@pytest.mark.django_db
+def test_login_jwt_contains_role_claim():
+    user = User.objects.create_user(
+        username="claimuser",
+        password="A-Strong-Passphrase-2026!",
+        role=User.Role.MANAGER,
+    )
+    response = APIClient().post(
+        "/api/auth/token/",
+        {"username": user.username, "password": "A-Strong-Passphrase-2026!"},
+        format="json",
+    )
+    token = RefreshToken(response.data["refresh"])
+    assert token["role"] == User.Role.MANAGER
+    assert token["username"] == user.username
